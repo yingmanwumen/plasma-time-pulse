@@ -1,0 +1,282 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.components as PlasmaComponents3
+import org.kde.kirigami as Kirigami
+
+import "../code/timeCalc.js" as TimeCalc
+
+PlasmoidItem {
+    id: root
+
+    readonly property bool isHorizontalPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+    readonly property bool isVerticalPanel: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property bool inPanel: isHorizontalPanel || isVerticalPanel
+
+    preferredRepresentation: inPanel ? compactRepresentation : fullRepresentation
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+
+    readonly property bool weekStartsMonday: Plasmoid.configuration.weekStartsMonday
+    readonly property bool showHeader: Plasmoid.configuration.showHeader
+    readonly property string detailMode: Plasmoid.configuration.detailMode
+    readonly property string colorMode: Plasmoid.configuration.colorMode
+    readonly property int decimalPlaces: Math.max(0, Math.min(2, Plasmoid.configuration.decimalPlaces))
+    readonly property string resolvedLang: TimeCalc.resolveLang(Plasmoid.configuration.language, Qt.locale().name)
+    readonly property int barHeight: Math.max(4, Math.min(16, Plasmoid.configuration.barHeight))
+    readonly property int cornerRadius: Math.max(0, Math.min(32, Plasmoid.configuration.cornerRadius))
+    readonly property real bgOpacity: Math.max(0, Math.min(100, Plasmoid.configuration.bgOpacity)) / 100.0
+    readonly property int refreshIntervalMs: Math.max(1, Plasmoid.configuration.refreshInterval) * 1000
+
+    onRefreshIntervalMsChanged: {
+        root.now = new Date();
+        updateTimer.restart();
+    }
+
+    property date now: new Date()
+    readonly property var headerInfo: showHeader ? TimeCalc.formatHeader(now, resolvedLang) : null
+    readonly property var periodsData: TimeCalc.computePeriods(now, weekStartsMonday, resolvedLang)
+
+    onVisibleChanged: {
+        if (visible) {
+            root.now = new Date();
+        }
+    }
+
+    function formatDetail(item) {
+        if (detailMode === "hidden") return "";
+        if (detailMode === "progress") return item.progressText;
+        if (detailMode === "remaining") return item.remainingText;
+        return item.progressText + "  ·  " + item.remainingText;
+    }
+
+    Timer {
+        id: updateTimer
+        interval: root.refreshIntervalMs
+        running: root.visible
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.now = new Date()
+    }
+
+    compactRepresentation: MouseArea {
+        id: compactRoot
+
+        readonly property var todayData: root.periodsData[0]
+        Layout.minimumWidth: compactLayout.implicitWidth + Kirigami.Units.smallSpacing * 2
+        Layout.preferredWidth: Layout.minimumWidth
+        Layout.minimumHeight: Kirigami.Units.gridUnit
+        hoverEnabled: true
+
+        onClicked: root.expanded = !root.expanded
+
+        RowLayout {
+            id: compactLayout
+            anchors.centerIn: parent
+            spacing: Kirigami.Units.smallSpacing
+
+            PlasmaComponents3.Label {
+                text: (compactRoot.todayData.ratio * 100).toFixed(root.decimalPlaces) + "%"
+                font.weight: Font.DemiBold
+                font.features: ({ "tnum": 1 })
+            }
+
+            Rectangle {
+                visible: !root.isVerticalPanel
+                implicitWidth: Kirigami.Units.gridUnit * 2.5
+                implicitHeight: 6
+                radius: height / 2
+                color: Qt.alpha(Kirigami.Theme.textColor, 0.16)
+
+                Rectangle {
+                    width: compactRoot.todayData.ratio > 0 ? Math.min(parent.width, Math.max(height, parent.width * compactRoot.todayData.ratio)) : 0
+                    height: parent.height
+                    radius: parent.radius
+                    antialiasing: true
+                    color: root.colorMode === "colorful" ? compactRoot.todayData.endColor : Kirigami.Theme.highlightColor
+                }
+            }
+        }
+    }
+
+    fullRepresentation: Item {
+        id: fullRoot
+
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 13
+        Layout.minimumHeight: contentColumn.implicitHeight + Kirigami.Units.largeSpacing * 2
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 19
+        Layout.preferredHeight: contentColumn.implicitHeight + Kirigami.Units.largeSpacing * 2
+
+        // Crisp GPU-antialiased card background (avoids jagged Plasma SVG theme corners)
+        Rectangle {
+            visible: !root.inPanel && root.bgOpacity > 0
+            anchors.fill: parent
+            radius: root.cornerRadius
+            antialiasing: true
+            color: Qt.alpha(Kirigami.Theme.backgroundColor, root.bgOpacity)
+            border.width: 1
+            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.14)
+        }
+
+        ColumnLayout {
+            id: contentColumn
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.mediumSpacing
+
+            // Optional Date & Clock Header
+            RowLayout {
+                visible: root.showHeader
+                Layout.fillWidth: true
+                Layout.bottomMargin: Kirigami.Units.smallSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                PlasmaComponents3.Label {
+                    text: root.headerInfo ? root.headerInfo.dateText : ""
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.95
+                    font.weight: Font.Medium
+                    opacity: 0.78
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+
+                Rectangle {
+                    implicitWidth: 6
+                    implicitHeight: 6
+                    radius: 3
+                    color: root.colorMode === "colorful" ? "#38BDF8" : Kirigami.Theme.highlightColor
+                    opacity: 0.9
+                }
+
+                PlasmaComponents3.Label {
+                    text: root.headerInfo ? root.headerInfo.timeText : ""
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.05
+                    font.weight: Font.Bold
+                    font.features: ({ "tnum": 1 })
+                }
+            }
+
+            // Subtle divider when header is visible
+            Rectangle {
+                visible: root.showHeader
+                Layout.fillWidth: true
+                Layout.bottomMargin: Kirigami.Units.smallSpacing
+                implicitHeight: 1
+                color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
+            }
+
+            // Four Progress Rows (fixed model count so delegates are never recreated on tick)
+            Repeater {
+                model: 4
+
+                delegate: Rectangle {
+                    id: rowCard
+                    required property int index
+                    readonly property var period: root.periodsData[index]
+                    readonly property string detailStr: root.formatDetail(period)
+                    readonly property bool hovered: rowHover.hovered
+
+                    Layout.fillWidth: true
+                    implicitHeight: rowLayout.implicitHeight + Kirigami.Units.smallSpacing * 2
+                    radius: Kirigami.Units.smallSpacing * 1.5
+                    color: hovered ? Qt.alpha(Kirigami.Theme.textColor, 0.06) : "transparent"
+
+                    Behavior on color {
+                        ColorAnimation { duration: Kirigami.Units.shortDuration }
+                    }
+
+                    HoverHandler {
+                        id: rowHover
+                    }
+
+                    ColumnLayout {
+                        id: rowLayout
+                        anchors.fill: parent
+                        anchors.margins: Kirigami.Units.smallSpacing
+                        spacing: Kirigami.Units.smallSpacing
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Kirigami.Units.smallSpacing
+
+                            // Accent indicator dot
+                            Rectangle {
+                                implicitWidth: 7
+                                implicitHeight: 7
+                                radius: 3.5
+                                color: root.colorMode === "colorful" ? rowCard.period.endColor : Kirigami.Theme.highlightColor
+                            }
+
+                            PlasmaComponents3.Label {
+                                text: rowCard.period.label
+                                font.weight: Font.DemiBold
+                                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.02
+                            }
+
+                            PlasmaComponents3.Label {
+                                visible: rowCard.detailStr.length > 0
+                                text: rowCard.detailStr
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                opacity: 0.65
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            Item {
+                                visible: rowCard.detailStr.length === 0
+                                Layout.fillWidth: true
+                            }
+
+                            PlasmaComponents3.Label {
+                                text: (rowCard.period.ratio * 100).toFixed(root.decimalPlaces) + "%"
+                                font.weight: Font.Bold
+                                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.02
+                                font.features: ({ "tnum": 1 })
+                                color: rowCard.hovered && root.colorMode === "colorful"
+                                    ? rowCard.period.endColor
+                                    : Kirigami.Theme.textColor
+                            }
+                        }
+
+                        // Progress Track (no clip: true needed, keeps SceneGraph batching intact)
+                        Rectangle {
+                            id: track
+                            Layout.fillWidth: true
+                            implicitHeight: root.barHeight
+                            radius: height / 2
+                            antialiasing: true
+                            color: Qt.alpha(Kirigami.Theme.textColor, 0.13)
+
+                            // Filled Bar
+                            Rectangle {
+                                id: fillBar
+                                readonly property real targetWidth: track.width * rowCard.period.ratio
+                                width: rowCard.period.ratio > 0 ? Math.min(track.width, Math.max(height, targetWidth)) : 0
+                                height: parent.height
+                                radius: parent.radius
+                                antialiasing: true
+
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop {
+                                        position: 0.0
+                                        color: root.colorMode === "colorful"
+                                            ? rowCard.period.startColor
+                                            : Qt.lighter(Kirigami.Theme.highlightColor, 1.15)
+                                    }
+                                    GradientStop {
+                                        position: 1.0
+                                        color: root.colorMode === "colorful"
+                                            ? rowCard.period.endColor
+                                            : Kirigami.Theme.highlightColor
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

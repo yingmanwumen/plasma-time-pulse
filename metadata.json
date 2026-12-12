@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ymwm"
+            }
+        ],
+        "Category": "Date and Time",
+        "Description": "Visual progress bars for today, this week, this month, and this year",
+        "EnabledByDefault": true,
+        "Icon": "chronometer",
+        "Id": "com.ymwm.timepulse",
+        "License": "MIT",
+        "Name": "Time Pulse",
+        "Version": "1.0.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
