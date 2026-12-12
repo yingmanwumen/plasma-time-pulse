@@ -34,6 +34,24 @@ PlasmoidItem {
         updateTimer.restart();
     }
 
+    readonly property var activeTheme: TimeCalc.getTheme(colorMode)
+    readonly property color themeBg: activeTheme.bg ? activeTheme.bg : Kirigami.Theme.backgroundColor
+    readonly property color themeText: activeTheme.text ? activeTheme.text : Kirigami.Theme.textColor
+    readonly property color themeBorder: activeTheme.border ? activeTheme.border : Qt.alpha(themeText, 0.14)
+    readonly property color themeTrack: activeTheme.track ? activeTheme.track : Qt.alpha(themeText, 0.13)
+
+    function barStartColor(index) {
+        if (activeTheme.bars) return activeTheme.bars[index][0];
+        if (activeTheme.monochrome) return Qt.alpha(themeText, 0.65);
+        return Qt.lighter(Kirigami.Theme.highlightColor, 1.15);
+    }
+
+    function barEndColor(index) {
+        if (activeTheme.bars) return activeTheme.bars[index][1];
+        if (activeTheme.monochrome) return Qt.alpha(themeText, 0.92);
+        return Kirigami.Theme.highlightColor;
+    }
+
     property date now: new Date()
     readonly property var headerInfo: showHeader ? TimeCalc.formatHeader(now, resolvedLang) : null
     readonly property var periodsData: TimeCalc.computePeriods(now, weekStartsMonday, resolvedLang)
@@ -94,7 +112,7 @@ PlasmoidItem {
                     height: parent.height
                     radius: parent.radius
                     antialiasing: true
-                    color: root.colorMode === "colorful" ? compactRoot.todayData.endColor : Kirigami.Theme.highlightColor
+                    color: root.barEndColor(0)
                 }
             }
         }
@@ -114,9 +132,9 @@ PlasmoidItem {
             anchors.fill: parent
             radius: root.cornerRadius
             antialiasing: true
-            color: Qt.alpha(Kirigami.Theme.backgroundColor, root.bgOpacity)
+            color: Qt.alpha(root.themeBg, root.bgOpacity)
             border.width: 1
-            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.14)
+            border.color: root.themeBorder
         }
 
         ColumnLayout {
@@ -136,6 +154,7 @@ PlasmoidItem {
                     text: root.headerInfo ? root.headerInfo.dateText : ""
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.95
                     font.weight: Font.Medium
+                    color: root.themeText
                     opacity: 0.78
                     elide: Text.ElideRight
                     Layout.fillWidth: true
@@ -145,7 +164,7 @@ PlasmoidItem {
                     implicitWidth: 6
                     implicitHeight: 6
                     radius: 3
-                    color: root.colorMode === "colorful" ? "#38BDF8" : Kirigami.Theme.highlightColor
+                    color: root.barStartColor(0)
                     opacity: 0.9
                 }
 
@@ -153,6 +172,7 @@ PlasmoidItem {
                     text: root.headerInfo ? root.headerInfo.timeText : ""
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.05
                     font.weight: Font.Bold
+                    color: root.themeText
                     font.features: ({ "tnum": 1 })
                 }
             }
@@ -163,7 +183,7 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 Layout.bottomMargin: Kirigami.Units.smallSpacing
                 implicitHeight: 1
-                color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
+                color: Qt.alpha(root.themeText, 0.10)
             }
 
             // Four Progress Rows (fixed model count so delegates are never recreated on tick)
@@ -180,7 +200,7 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     implicitHeight: rowLayout.implicitHeight + Kirigami.Units.smallSpacing * 2
                     radius: Kirigami.Units.smallSpacing * 1.5
-                    color: hovered ? Qt.alpha(Kirigami.Theme.textColor, 0.06) : "transparent"
+                    color: hovered ? Qt.alpha(root.themeText, 0.06) : "transparent"
 
                     Behavior on color {
                         ColorAnimation { duration: Kirigami.Units.shortDuration }
@@ -205,19 +225,21 @@ PlasmoidItem {
                                 implicitWidth: 7
                                 implicitHeight: 7
                                 radius: 3.5
-                                color: root.colorMode === "colorful" ? rowCard.period.endColor : Kirigami.Theme.highlightColor
+                                color: root.barEndColor(rowCard.index)
                             }
 
                             PlasmaComponents3.Label {
                                 text: rowCard.period.label
                                 font.weight: Font.DemiBold
                                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.02
+                                color: root.themeText
                             }
 
                             PlasmaComponents3.Label {
                                 visible: rowCard.detailStr.length > 0
                                 text: rowCard.detailStr
                                 font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                color: root.themeText
                                 opacity: 0.65
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
@@ -233,9 +255,7 @@ PlasmoidItem {
                                 font.weight: Font.Bold
                                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.02
                                 font.features: ({ "tnum": 1 })
-                                color: rowCard.hovered && root.colorMode === "colorful"
-                                    ? rowCard.period.endColor
-                                    : Kirigami.Theme.textColor
+                                color: rowCard.hovered ? root.barEndColor(rowCard.index) : root.themeText
                             }
                         }
 
@@ -246,7 +266,7 @@ PlasmoidItem {
                             implicitHeight: root.barHeight
                             radius: height / 2
                             antialiasing: true
-                            color: Qt.alpha(Kirigami.Theme.textColor, 0.13)
+                            color: root.themeTrack
 
                             // Filled Bar
                             Rectangle {
@@ -261,15 +281,11 @@ PlasmoidItem {
                                     orientation: Gradient.Horizontal
                                     GradientStop {
                                         position: 0.0
-                                        color: root.colorMode === "colorful"
-                                            ? rowCard.period.startColor
-                                            : Qt.lighter(Kirigami.Theme.highlightColor, 1.15)
+                                        color: root.barStartColor(rowCard.index)
                                     }
                                     GradientStop {
                                         position: 1.0
-                                        color: root.colorMode === "colorful"
-                                            ? rowCard.period.endColor
-                                            : Kirigami.Theme.highlightColor
+                                        color: root.barEndColor(rowCard.index)
                                     }
                                 }
                             }

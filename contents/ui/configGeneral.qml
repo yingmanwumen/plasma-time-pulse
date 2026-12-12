@@ -20,7 +20,17 @@ KCM.SimpleKCM {
     property int cfg_refreshInterval: 1
 
     readonly property var detailValues: ["both", "progress", "remaining", "hidden"]
-    readonly property var colorValues: ["colorful", "system"]
+    readonly property var colorValues: [
+        "colorful",
+        "system",
+        "monochrome",
+        "catppuccin",
+        "nord",
+        "tokyonight",
+        "dracula",
+        "gruvbox",
+        "rosepine"
+    ]
     readonly property var languageValues: ["auto", "zh", "en", "ja", "fr"]
     readonly property var refreshValues: [1, 5, 10, 30, 60, 300]
 

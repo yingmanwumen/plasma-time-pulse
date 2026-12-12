@@ -17,7 +17,7 @@
 - **桌面与面板双形态**：放在桌面直接显示完整卡片；拖入 Panel 任务栏时自动切换为今日进度紧凑视图，点击展开完整面板。
 - **丰富的右键配置**：
   - 语言（自动跟随系统 / 中文 / English / 日本語 / Français）
-  - 配色风格（四色渐变 / 跟随系统主题色）
+  - 配色主题（Vivid 霓虹渐变 / System 跟随系统主题色 / Monochrome 极简黑白 / Catppuccin Mocha / Nord / Tokyo Night / Dracula / Gruvbox Dark / Rosé Pine）
   - 详情显示（天数进度 + 剩余时间 / 仅天数进度 / 仅剩余时间 / 隐藏）
   - 顶部日期与时间栏开关
   - 每周起始日（周一 / 周日）

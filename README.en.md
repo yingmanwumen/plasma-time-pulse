@@ -17,7 +17,7 @@ A lightweight, native **KDE Plasma 6** desktop widget (Plasmoid) that displays *
 - **Desktop & Panel Support**: Shows the full card on the desktop and switches to a compact today-progress pill when placed in a Plasma panel (click to expand).
 - **Configurable via Right-Click → Configure**:
   - Language (Auto / 中文 / English / 日本語 / Français)
-  - Color style (Colorful gradient / System accent)
+  - Color themes (Vivid Gradient / System Accent / Monochrome / Catppuccin Mocha / Nord / Tokyo Night / Dracula / Gruvbox Dark / Rosé Pine)
   - Details display (Progress + Remaining / Progress only / Remaining only / Hidden)
   - Optional date & clock header
   - Week start day (Monday / Sunday)

@@ -54,8 +54,18 @@ var LOCALES = {
         config: {
             languageLabel: "语言 / Language:",
             autoOption: "自动跟随系统 (Auto)",
-            colorLabel: "配色风格:",
-            colorOptions: ["多色渐变 (Colorful)", "跟随系统主题色 (System)"],
+            colorLabel: "配色主题:",
+            colorOptions: [
+                "霓虹渐变 (Vivid)",
+                "跟随系统主题色 (System)",
+                "极简黑白 (Monochrome)",
+                "Catppuccin Mocha",
+                "Nord",
+                "Tokyo Night",
+                "Dracula",
+                "Gruvbox Dark",
+                "Rosé Pine"
+            ],
             detailLabel: "详情显示:",
             detailOptions: ["天数进度 + 剩余时间", "仅天数进度", "仅剩余时间", "隐藏（极简模式）"],
             headerLabel: "顶部栏:",
@@ -98,8 +108,18 @@ var LOCALES = {
         config: {
             languageLabel: "Language:",
             autoOption: "Auto (System)",
-            colorLabel: "Color style:",
-            colorOptions: ["Colorful gradient", "System accent"],
+            colorLabel: "Color theme:",
+            colorOptions: [
+                "Vivid Gradient",
+                "System Accent",
+                "Monochrome",
+                "Catppuccin Mocha",
+                "Nord",
+                "Tokyo Night",
+                "Dracula",
+                "Gruvbox Dark",
+                "Rosé Pine"
+            ],
             detailLabel: "Details:",
             detailOptions: ["Progress + Remaining", "Progress only", "Remaining only", "Hidden (Minimal)"],
             headerLabel: "Header:",
@@ -143,7 +163,17 @@ var LOCALES = {
             languageLabel: "言語 / Language:",
             autoOption: "自動 (システム設定)",
             colorLabel: "カラーテーマ:",
-            colorOptions: ["カラフルグラデーション", "システムアクセントカラー"],
+            colorOptions: [
+                "ビビッド (Vivid)",
+                "システムアクセント (System)",
+                "モノクロ (Monochrome)",
+                "Catppuccin Mocha",
+                "Nord",
+                "Tokyo Night",
+                "Dracula",
+                "Gruvbox Dark",
+                "Rosé Pine"
+            ],
             detailLabel: "詳細表示:",
             detailOptions: ["経過日数 + 残り時間", "経過日数のみ", "残り時間のみ", "非表示（ミニマル）"],
             headerLabel: "ヘッダー:",
@@ -186,8 +216,18 @@ var LOCALES = {
         config: {
             languageLabel: "Langue / Language :",
             autoOption: "Auto (Système)",
-            colorLabel: "Style de couleur :",
-            colorOptions: ["Dégradé coloré", "Couleur d'accent du système"],
+            colorLabel: "Thème de couleur :",
+            colorOptions: [
+                "Dégradé vif (Vivid)",
+                "Couleur du système (System)",
+                "Monochrome",
+                "Catppuccin Mocha",
+                "Nord",
+                "Tokyo Night",
+                "Dracula",
+                "Gruvbox Dark",
+                "Rosé Pine"
+            ],
             detailLabel: "Détails :",
             detailOptions: ["Progression + Restant", "Progression uniquement", "Restant uniquement", "Masqué (Minimal)"],
             headerLabel: "En-tête :",
@@ -203,6 +243,112 @@ var LOCALES = {
         }
     }
 };
+
+var THEMES = {
+    colorful: {
+        bg: null,
+        text: null,
+        border: null,
+        track: null,
+        bars: [
+            ["#38BDF8", "#3B82F6"],
+            ["#34D399", "#10B981"],
+            ["#FBBF24", "#F97316"],
+            ["#C084FC", "#EC4899"]
+        ]
+    },
+    system: {
+        bg: null,
+        text: null,
+        border: null,
+        track: null,
+        bars: null
+    },
+    monochrome: {
+        bg: null,
+        text: null,
+        border: null,
+        track: null,
+        monochrome: true,
+        bars: null
+    },
+    catppuccin: {
+        bg: "#1E1E2E",
+        text: "#CDD6F4",
+        border: "#45475A",
+        track: "#313244",
+        bars: [
+            ["#74C7EC", "#89B4FA"],
+            ["#A6E3A1", "#94E2D5"],
+            ["#F9E2AF", "#FAB387"],
+            ["#CBA6F7", "#F5C2E7"]
+        ]
+    },
+    nord: {
+        bg: "#2E3440",
+        text: "#ECEFF4",
+        border: "#4C566A",
+        track: "#3B4252",
+        bars: [
+            ["#8FBCBB", "#88C0D0"],
+            ["#A3BE8C", "#8FBCBB"],
+            ["#EBCB8B", "#D08770"],
+            ["#B48EAD", "#BF616A"]
+        ]
+    },
+    tokyonight: {
+        bg: "#1A1B26",
+        text: "#C0CAF5",
+        border: "#414868",
+        track: "#292E42",
+        bars: [
+            ["#7DCFFF", "#7AA2F7"],
+            ["#73DACA", "#9ECE6A"],
+            ["#E0AF68", "#FF9E64"],
+            ["#BB9AF7", "#F7768E"]
+        ]
+    },
+    dracula: {
+        bg: "#282A36",
+        text: "#F8F8F2",
+        border: "#6272A4",
+        track: "#44475A",
+        bars: [
+            ["#8BE9FD", "#62B6F5"],
+            ["#50FA7B", "#3CE09B"],
+            ["#F1FA8C", "#FFB86C"],
+            ["#BD93F9", "#FF79C6"]
+        ]
+    },
+    gruvbox: {
+        bg: "#282828",
+        text: "#EBDBB2",
+        border: "#504945",
+        track: "#3C3836",
+        bars: [
+            ["#8EC07C", "#83A598"],
+            ["#B8BB26", "#98971A"],
+            ["#FABD2F", "#FE8019"],
+            ["#D3869B", "#FB4934"]
+        ]
+    },
+    rosepine: {
+        bg: "#191724",
+        text: "#E0DEF4",
+        border: "#403D52",
+        track: "#26233A",
+        bars: [
+            ["#9CCFD8", "#31748F"],
+            ["#9CCFD8", "#C4A7E7"],
+            ["#F6C177", "#EA9A97"],
+            ["#C4A7E7", "#EB6F92"]
+        ]
+    }
+};
+
+function getTheme(mode) {
+    return THEMES[mode] || THEMES.colorful;
+}
 
 function getLocale(lang) {
     return LOCALES[lang] || LOCALES.en;
