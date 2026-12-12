@@ -48,5 +48,8 @@
     <entry name="timeZone" type="String">
       <default>Local</default>
     </entry>
+    <entry name="enableHolidayEffects" type="Bool">
+      <default>true</default>
+    </entry>
   </group>
 </kcfg>

@@ -33,6 +33,7 @@ PlasmoidItem {
     readonly property string workStart: Plasmoid.configuration.workStart
     readonly property string workEnd: Plasmoid.configuration.workEnd
     readonly property string timeZoneSetting: Plasmoid.configuration.timeZone || "Local"
+    readonly property bool enableHolidayEffects: Plasmoid.configuration.enableHolidayEffects
 
     readonly property var directUtcOffset: timeZoneSetting === "Local" ? null : TimeCalc.parseUtcOffsetMinutes(timeZoneSetting)
 
@@ -81,6 +82,10 @@ PlasmoidItem {
 
     property date now: new Date()
     readonly property var workConfig: ({ enabled: showWorkProgress, start: workStart, end: workEnd })
+    readonly property string activeHoliday: TimeCalc.getActiveHoliday(now, tzOffsetMinutes, enableHolidayEffects)
+    readonly property var holidayBorderHex: TimeCalc.getHolidayBorderColor(activeHoliday)
+    readonly property var nyeCountdown: activeHoliday === "newyear_eve" ? TimeCalc.getNewYearCountdown(now, tzOffsetMinutes, resolvedLang) : null
+    readonly property int effectiveRefreshMs: activeHoliday === "newyear_eve" ? 1000 : refreshIntervalMs
     readonly property var headerInfo: showHeader ? TimeCalc.formatHeader(now, resolvedLang, tzOffsetMinutes, tzHeaderTag) : null
     readonly property var periodsData: TimeCalc.computePeriods(now, weekStartsMonday, resolvedLang, tzOffsetMinutes, workConfig)
 
@@ -99,7 +104,7 @@ PlasmoidItem {
 
     Timer {
         id: updateTimer
-        interval: root.refreshIntervalMs
+        interval: root.effectiveRefreshMs
         running: root.visible
         repeat: true
         triggeredOnStart: true
@@ -162,7 +167,31 @@ PlasmoidItem {
             antialiasing: true
             color: Qt.alpha(root.themeBg, root.bgOpacity)
             border.width: 1
-            border.color: root.themeBorder
+            border.color: root.holidayBorderHex ? Qt.alpha(root.holidayBorderHex, 0.34) : root.themeBorder
+        }
+
+        // Lazy-loaded seasonal overlay (zero SceneGraph/CPU cost outside holiday dates)
+        Loader {
+            id: holidayLoader
+            anchors.fill: parent
+            active: !root.inPanel && root.activeHoliday.length > 0
+            source: {
+                if (root.activeHoliday === "newyear_eve") return Qt.resolvedUrl("NewYearEveEffect.qml");
+                if (root.activeHoliday === "newyear") return Qt.resolvedUrl("NewYearEffect.qml");
+                if (root.activeHoliday === "spring_festival") return Qt.resolvedUrl("SpringFestivalEffect.qml");
+                if (root.activeHoliday === "dragon_boat") return Qt.resolvedUrl("DragonBoatEffect.qml");
+                if (root.activeHoliday === "halloween") return Qt.resolvedUrl("HalloweenEffect.qml");
+                if (root.activeHoliday === "christmas") return Qt.resolvedUrl("ChristmasEffect.qml");
+                return "";
+            }
+            onLoaded: {
+                if (!item) return;
+                item.cornerRadius = Qt.binding(function() { return root.cornerRadius; });
+                item.activeAnimating = Qt.binding(function() { return root.visible; });
+                if (root.activeHoliday === "newyear_eve") {
+                    item.isFinalHour = Qt.binding(function() { return root.nyeCountdown ? root.nyeCountdown.isFinalHour : false; });
+                }
+            }
         }
 
         ColumnLayout {
@@ -212,6 +241,39 @@ PlasmoidItem {
                 Layout.bottomMargin: Kirigami.Units.smallSpacing
                 implicitHeight: 1
                 color: Qt.alpha(root.themeText, 0.10)
+            }
+
+            // Live New Year's Eve countdown pill (shown only on Dec 31)
+            Rectangle {
+                visible: root.nyeCountdown !== null
+                Layout.fillWidth: true
+                implicitHeight: nyeRow.implicitHeight + Kirigami.Units.smallSpacing * 1.5
+                radius: height / 2
+                antialiasing: true
+                color: Qt.rgba(0.99, 0.83, 0.30, 0.14)
+                border.width: 1
+                border.color: Qt.rgba(0.99, 0.83, 0.30, 0.34)
+
+                RowLayout {
+                    id: nyeRow
+                    anchors.centerIn: parent
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Rectangle {
+                        implicitWidth: 6
+                        implicitHeight: 6
+                        radius: 3
+                        color: "#FCD34D"
+                    }
+
+                    PlasmaComponents3.Label {
+                        text: root.nyeCountdown ? root.nyeCountdown.text : ""
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize * 1.05
+                        font.weight: Font.Bold
+                        font.features: ({ "tnum": 1 })
+                        color: "#FDE68A"
+                    }
+                }
             }
 
             // Progress Rows (fixed 5-slot model so delegates are never recreated on tick)

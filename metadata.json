@@ -12,7 +12,7 @@
         "Id": "com.ymwm.timepulse",
         "License": "MIT",
         "Name": "Time Pulse",
-        "Version": "1.1.0"
+        "Version": "1.2.0"
     },
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0"

@@ -13,6 +13,7 @@ KCM.SimpleKCM {
     property alias cfg_weekStartsMonday: weekStartsMondayCheck.checked
     property alias cfg_showHeader: showHeaderCheck.checked
     property alias cfg_showWorkProgress: showWorkCheck.checked
+    property alias cfg_enableHolidayEffects: holidayEffectsCheck.checked
     property alias cfg_decimalPlaces: decimalSpin.value
     property alias cfg_barHeight: barHeightSpin.value
     property alias cfg_cornerRadius: cornerRadiusSpin.value
@@ -254,6 +255,12 @@ KCM.SimpleKCM {
             id: weekStartsMondayCheck
             Kirigami.FormData.label: configRoot.uiText.weekStartLabel
             text: configRoot.uiText.weekStartCheck
+        }
+
+        QQC2.CheckBox {
+            id: holidayEffectsCheck
+            Kirigami.FormData.label: configRoot.uiText.holidayLabel
+            text: configRoot.uiText.holidayCheck
         }
 
         QQC2.SpinBox {

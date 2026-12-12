@@ -137,7 +137,10 @@ var LOCALES = {
             timeZoneCustom: "自定义 (IANA / UTC±HH:MM)...",
             timeZoneCustomLabel: "自定义时区:",
             timeZonePlaceholder: "例如 Asia/Tokyo 或 UTC+08:00",
-            timeZoneInvalid: "无效时区，已回退到系统时区"
+            timeZoneInvalid: "无效时区，已回退到系统时区",
+            holidayLabel: "节日特效:",
+            holidayCheck: "在节日期间自动启用特效（跨年、元旦、春节、端午、万圣节、圣诞节）",
+            nyeCountdownPrefix: "跨年倒计时 · "
         }
     },
     en: {
@@ -202,7 +205,10 @@ var LOCALES = {
             timeZoneCustom: "Custom (IANA / UTC±HH:MM)...",
             timeZoneCustomLabel: "Custom zone:",
             timeZonePlaceholder: "e.g. Asia/Tokyo or UTC+08:00",
-            timeZoneInvalid: "Invalid time zone (falling back to system)"
+            timeZoneInvalid: "Invalid time zone (falling back to system)",
+            holidayLabel: "Holiday effects:",
+            holidayCheck: "Enable seasonal effects on holidays (NYE, New Year, Spring Festival, Dragon Boat, Halloween, Christmas)",
+            nyeCountdownPrefix: "New Year in "
         }
     },
     ja: {
@@ -267,7 +273,10 @@ var LOCALES = {
             timeZoneCustom: "カスタム (IANA / UTC±HH:MM)...",
             timeZoneCustomLabel: "カスタム:",
             timeZonePlaceholder: "例: Asia/Tokyo または UTC+09:00",
-            timeZoneInvalid: "無効なタイムゾーンです（システム設定を使用）"
+            timeZoneInvalid: "無効なタイムゾーンです（システム設定を使用）",
+            holidayLabel: "ホリデー演出:",
+            holidayCheck: "祝日期間中に季節エフェクトを有効化（年越し・元日・春節・端午・ハロウィン・クリスマス）",
+            nyeCountdownPrefix: "年越しまで "
         }
     },
     fr: {
@@ -332,7 +341,10 @@ var LOCALES = {
             timeZoneCustom: "Personnalisé (IANA / UTC±HH:MM)...",
             timeZoneCustomLabel: "Fuseau :",
             timeZonePlaceholder: "ex. Europe/Paris ou UTC+01:00",
-            timeZoneInvalid: "Fuseau invalide (retour au système)"
+            timeZoneInvalid: "Fuseau invalide (retour au système)",
+            holidayLabel: "Effets festifs :",
+            holidayCheck: "Activer les effets lors des fêtes (Réveillon, Nouvel An, Printemps, Bateaux-Dragons, Halloween, Noël)",
+            nyeCountdownPrefix: "Nouvel An dans "
         }
     }
 };
@@ -463,6 +475,85 @@ function resolveShiftedDate(now, tzOffsetMinutes) {
         ? tzOffsetMinutes
         : -now.getTimezoneOffset();
     return new Date(now.getTime() + offMin * 60000);
+}
+
+var CNY_DATES = {
+    2024: [2, 10], 2025: [1, 29], 2026: [2, 17], 2027: [2, 6],
+    2028: [1, 26], 2029: [2, 13], 2030: [2, 3],  2031: [1, 23],
+    2032: [2, 11], 2033: [1, 31], 2034: [2, 19], 2035: [2, 8],
+    2036: [1, 28], 2037: [2, 15], 2038: [2, 4],  2039: [1, 24],
+    2040: [2, 12]
+};
+
+var DRAGON_BOAT_DATES = {
+    2024: [6, 10], 2025: [5, 31], 2026: [6, 19], 2027: [6, 9],
+    2028: [5, 28], 2029: [6, 16], 2030: [6, 5],  2031: [6, 24],
+    2032: [6, 12], 2033: [6, 1],  2034: [6, 20], 2035: [6, 10]
+};
+
+function dayDiffFromTable(y, m, d, table) {
+    var todayUtc = Date.UTC(y, m, d);
+    var years = [y, y + 1];
+    for (var i = 0; i < years.length; i++) {
+        var entry = table[years[i]];
+        if (!entry) continue;
+        var targetUtc = Date.UTC(years[i], entry[0] - 1, entry[1]);
+        var diff = Math.round((todayUtc - targetUtc) / 86400000);
+        if (Math.abs(diff) <= 10) return diff;
+    }
+    return 999;
+}
+
+function getActiveHoliday(now, tzOffsetMinutes, enabled) {
+    if (!enabled) return "";
+    var s = resolveShiftedDate(now, tzOffsetMinutes);
+    var y = s.getUTCFullYear();
+    var m = s.getUTCMonth(); // 0-indexed
+    var d = s.getUTCDate();
+
+    // New Year's Eve (Dec 31)
+    if (m === 11 && d === 31) return "newyear_eve";
+    // New Year's Day (Jan 1–2)
+    if (m === 0 && (d === 1 || d === 2)) return "newyear";
+    // Christmas (Dec 24–26)
+    if (m === 11 && d >= 24 && d <= 26) return "christmas";
+    // Halloween (Oct 30–31)
+    if (m === 9 && (d === 30 || d === 31)) return "halloween";
+    // Spring Festival (Chinese New Year's Eve through Day 6: -1 .. +5)
+    var cnyDiff = dayDiffFromTable(y, m, d, CNY_DATES);
+    if (cnyDiff >= -1 && cnyDiff <= 5) return "spring_festival";
+    // Dragon Boat Festival (Eve through Day +1: -1 .. +1)
+    var dbDiff = dayDiffFromTable(y, m, d, DRAGON_BOAT_DATES);
+    if (dbDiff >= -1 && dbDiff <= 1) return "dragon_boat";
+
+    return "";
+}
+
+function getHolidayBorderColor(holiday) {
+    if (holiday === "newyear_eve") return "#FCD34D";
+    if (holiday === "newyear") return "#FBBF24";
+    if (holiday === "spring_festival") return "#F87171";
+    if (holiday === "dragon_boat") return "#34D399";
+    if (holiday === "halloween") return "#A855F7";
+    if (holiday === "christmas") return "#FCD34D";
+    return null;
+}
+
+function getNewYearCountdown(now, tzOffsetMinutes, lang) {
+    var s = resolveShiftedDate(now, tzOffsetMinutes);
+    var y = s.getUTCFullYear();
+    var nextYearUtc = Date.UTC(y + 1, 0, 1, 0, 0, 0, 0);
+    var remSec = Math.max(0, Math.ceil((nextYearUtc - s.getTime()) / 1000));
+    var h = Math.floor(remSec / 3600);
+    var min = Math.floor((remSec % 3600) / 60);
+    var sec = remSec % 60;
+    var L = getLocale(lang);
+    return {
+        targetYear: y + 1,
+        remainingSeconds: remSec,
+        isFinalHour: remSec <= 3600,
+        text: L.config.nyeCountdownPrefix + pad2(h) + ":" + pad2(min) + ":" + pad2(sec)
+    };
 }
 
 function formatHeader(now, lang, tzOffsetMinutes, tzTag) {
