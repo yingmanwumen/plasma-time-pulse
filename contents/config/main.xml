@@ -36,5 +36,17 @@
     <entry name="refreshInterval" type="Int">
       <default>1</default>
     </entry>
+    <entry name="showWorkProgress" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="workStart" type="String">
+      <default>09:00</default>
+    </entry>
+    <entry name="workEnd" type="String">
+      <default>18:00</default>
+    </entry>
+    <entry name="timeZone" type="String">
+      <default>Local</default>
+    </entry>
   </group>
 </kcfg>

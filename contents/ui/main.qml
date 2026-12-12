@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents3
+import org.kde.plasma.clock as PlasmaClock
 import org.kde.kirigami as Kirigami
 
 import "../code/timeCalc.js" as TimeCalc
@@ -28,6 +29,32 @@ PlasmoidItem {
     readonly property int cornerRadius: Math.max(0, Math.min(32, Plasmoid.configuration.cornerRadius))
     readonly property real bgOpacity: Math.max(0, Math.min(100, Plasmoid.configuration.bgOpacity)) / 100.0
     readonly property int refreshIntervalMs: Math.max(1, Plasmoid.configuration.refreshInterval) * 1000
+    readonly property bool showWorkProgress: Plasmoid.configuration.showWorkProgress
+    readonly property string workStart: Plasmoid.configuration.workStart
+    readonly property string workEnd: Plasmoid.configuration.workEnd
+    readonly property string timeZoneSetting: Plasmoid.configuration.timeZone || "Local"
+
+    readonly property var directUtcOffset: timeZoneSetting === "Local" ? null : TimeCalc.parseUtcOffsetMinutes(timeZoneSetting)
+
+    PlasmaClock.Clock {
+        id: tzClock
+        timeZone: (root.timeZoneSetting === "Local" || root.directUtcOffset !== null) ? "Local" : root.timeZoneSetting
+        trackSeconds: false
+    }
+
+    readonly property var tzOffsetMinutes: {
+        if (timeZoneSetting === "Local") return null;
+        if (directUtcOffset !== null) return directUtcOffset;
+        if (tzClock.valid) return TimeCalc.parseUtcOffsetMinutes(tzClock.timeZoneOffset);
+        return null;
+    }
+
+    readonly property string tzHeaderTag: {
+        if (timeZoneSetting === "Local") return "";
+        if (directUtcOffset !== null) return timeZoneSetting.trim().toUpperCase();
+        if (tzClock.valid) return tzClock.timeZoneCode || tzClock.timeZoneOffset;
+        return "";
+    }
 
     onRefreshIntervalMsChanged: {
         root.now = new Date();
@@ -41,20 +68,21 @@ PlasmoidItem {
     readonly property color themeTrack: activeTheme.track ? activeTheme.track : Qt.alpha(themeText, 0.13)
 
     function barStartColor(index) {
-        if (activeTheme.bars) return activeTheme.bars[index][0];
+        if (activeTheme.bars) return activeTheme.bars[index % activeTheme.bars.length][0];
         if (activeTheme.monochrome) return Qt.alpha(themeText, 0.65);
         return Qt.lighter(Kirigami.Theme.highlightColor, 1.15);
     }
 
     function barEndColor(index) {
-        if (activeTheme.bars) return activeTheme.bars[index][1];
+        if (activeTheme.bars) return activeTheme.bars[index % activeTheme.bars.length][1];
         if (activeTheme.monochrome) return Qt.alpha(themeText, 0.92);
         return Kirigami.Theme.highlightColor;
     }
 
     property date now: new Date()
-    readonly property var headerInfo: showHeader ? TimeCalc.formatHeader(now, resolvedLang) : null
-    readonly property var periodsData: TimeCalc.computePeriods(now, weekStartsMonday, resolvedLang)
+    readonly property var workConfig: ({ enabled: showWorkProgress, start: workStart, end: workEnd })
+    readonly property var headerInfo: showHeader ? TimeCalc.formatHeader(now, resolvedLang, tzOffsetMinutes, tzHeaderTag) : null
+    readonly property var periodsData: TimeCalc.computePeriods(now, weekStartsMonday, resolvedLang, tzOffsetMinutes, workConfig)
 
     onVisibleChanged: {
         if (visible) {
@@ -81,7 +109,7 @@ PlasmoidItem {
     compactRepresentation: MouseArea {
         id: compactRoot
 
-        readonly property var todayData: root.periodsData[0]
+        readonly property var todayData: root.periodsData.length > 4 ? root.periodsData[1] : root.periodsData[0]
         Layout.minimumWidth: compactLayout.implicitWidth + Kirigami.Units.smallSpacing * 2
         Layout.preferredWidth: Layout.minimumWidth
         Layout.minimumHeight: Kirigami.Units.gridUnit
@@ -186,17 +214,20 @@ PlasmoidItem {
                 color: Qt.alpha(root.themeText, 0.10)
             }
 
-            // Four Progress Rows (fixed model count so delegates are never recreated on tick)
+            // Progress Rows (fixed 5-slot model so delegates are never recreated on tick)
             Repeater {
-                model: 4
+                model: 5
 
                 delegate: Rectangle {
                     id: rowCard
                     required property int index
-                    readonly property var period: root.periodsData[index]
-                    readonly property string detailStr: root.formatDetail(period)
+                    readonly property var period: index < root.periodsData.length ? root.periodsData[index] : null
+                    readonly property int colorIdx: period ? period.colorIndex : 0
+                    readonly property real ratioVal: period ? period.ratio : 0
+                    readonly property string detailStr: period ? root.formatDetail(period) : ""
                     readonly property bool hovered: rowHover.hovered
 
+                    visible: period !== null
                     Layout.fillWidth: true
                     implicitHeight: rowLayout.implicitHeight + Kirigami.Units.smallSpacing * 2
                     radius: Kirigami.Units.smallSpacing * 1.5
@@ -225,11 +256,11 @@ PlasmoidItem {
                                 implicitWidth: 7
                                 implicitHeight: 7
                                 radius: 3.5
-                                color: root.barEndColor(rowCard.index)
+                                color: root.barEndColor(rowCard.colorIdx)
                             }
 
                             PlasmaComponents3.Label {
-                                text: rowCard.period.label
+                                text: rowCard.period ? rowCard.period.label : ""
                                 font.weight: Font.DemiBold
                                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.02
                                 color: root.themeText
@@ -251,11 +282,11 @@ PlasmoidItem {
                             }
 
                             PlasmaComponents3.Label {
-                                text: (rowCard.period.ratio * 100).toFixed(root.decimalPlaces) + "%"
+                                text: (rowCard.ratioVal * 100).toFixed(root.decimalPlaces) + "%"
                                 font.weight: Font.Bold
                                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.02
                                 font.features: ({ "tnum": 1 })
-                                color: rowCard.hovered ? root.barEndColor(rowCard.index) : root.themeText
+                                color: rowCard.hovered ? root.barEndColor(rowCard.colorIdx) : root.themeText
                             }
                         }
 
@@ -271,8 +302,8 @@ PlasmoidItem {
                             // Filled Bar
                             Rectangle {
                                 id: fillBar
-                                readonly property real targetWidth: track.width * rowCard.period.ratio
-                                width: rowCard.period.ratio > 0 ? Math.min(track.width, Math.max(height, targetWidth)) : 0
+                                readonly property real targetWidth: track.width * rowCard.ratioVal
+                                width: rowCard.ratioVal > 0 ? Math.min(track.width, Math.max(height, targetWidth)) : 0
                                 height: parent.height
                                 radius: parent.radius
                                 antialiasing: true
@@ -281,11 +312,11 @@ PlasmoidItem {
                                     orientation: Gradient.Horizontal
                                     GradientStop {
                                         position: 0.0
-                                        color: root.barStartColor(rowCard.index)
+                                        color: root.barStartColor(rowCard.colorIdx)
                                     }
                                     GradientStop {
                                         position: 1.0
-                                        color: root.barEndColor(rowCard.index)
+                                        color: root.barEndColor(rowCard.colorIdx)
                                     }
                                 }
                             }
